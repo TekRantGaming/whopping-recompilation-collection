@@ -34,7 +34,7 @@ If you use Kaspersky and cannot update it, Kaspersky's free online check (OpenTI
 
 Clean scans for this release:
 - whopping_launcher.exe: [VirusTotal](https://www.virustotal.com/gui/file/c688c6c3ba531af7f9e3c32919e56efbfd324f7b35ae5bb58a382d6514486561?nocache=1), [Kaspersky OpenTIP](https://opentip.kaspersky.com/C688C6C3BA531AF7F9E3C32919E56EFBFD324F7B35AE5BB58A382D6514486561/?tab=upload)
-- WhoppingCollection-v2.0.0-windows-x64.zip: [VirusTotal](https://www.virustotal.com/gui/file/90f12dd2013725c660ee8b7093935676c21c64d4d89c4f314b23e65b277b84bb?nocache=1)
+- WhoppingCollection-v2.0.0-windows-x64.zip, the launcher package in packages-v2.0.0: [VirusTotal](https://www.virustotal.com/gui/file/90f916278f7f177d216bcaef18e5349cd2f6f07c76df25762aa7b020dc4091b6?nocache=1)
 
 ### SHA-256
 - `WhoppingCollection-v2.0.0-windows-x64.zip`: `90f12dd2013725c660ee8b7093935676c21c64d4d89c4f314b23e65b277b84bb`
