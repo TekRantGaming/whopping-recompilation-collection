@@ -17,7 +17,9 @@
 
 #include <cstdint>
 
-#include <rex/hook.h>
+#include <rex/memory/mapped_ptr.h>
+#include <rex/ppc/hook.h>
+#include <rex/ppc/recompiled_code.h>
 
 namespace bk {
 namespace {
@@ -26,12 +28,12 @@ constexpr uint32_t kOne = 0x3F800000;
 constexpr uint32_t kTwo = 0x40000000;
 
 uint32_t Load32(const uint8_t* base, uint32_t addr) {
-  const uint8_t* p = base + addr;
+  const uint8_t* p = rex::memory::GuestPtr(const_cast<uint8_t*>(base), addr);
   return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
 }
 
 void Store32(uint8_t* base, uint32_t addr, uint32_t value) {
-  uint8_t* p = base + addr;
+  uint8_t* p = rex::memory::GuestPtr(base, addr);
   p[0] = uint8_t(value >> 24);
   p[1] = uint8_t(value >> 16);
   p[2] = uint8_t(value >> 8);

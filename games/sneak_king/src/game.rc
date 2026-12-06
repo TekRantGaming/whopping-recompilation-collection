@@ -1,0 +1,27 @@
+#include <winver.h>
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION BK_VERSION_COMMAS
+PRODUCTVERSION BK_VERSION_COMMAS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "080904B0"
+    BEGIN
+      VALUE "CompanyName", "TekRantGaming"
+      VALUE "FileDescription", "Sneak King (The Whopping Recompilation Collection)"
+      VALUE "FileVersion", BK_VERSION
+      VALUE "ProductName", "The Whopping Recompilation Collection"
+      VALUE "ProductVersion", BK_VERSION
+      VALUE "InternalName", "sneak_king"
+      VALUE "LegalCopyright", "Copyright (C) 2026 TekRantGaming"
+      VALUE "OriginalFilename", "sneak_king.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0809, 1200
+  END
+END

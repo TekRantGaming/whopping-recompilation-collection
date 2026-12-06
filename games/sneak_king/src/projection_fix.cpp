@@ -3,7 +3,7 @@
 // sub_8245EBC8 is the game's 4x4 matrix multiply (r3 = destination, r4 and r5 =
 // sources, VMX128 dot products). Its result at 0x82643B90 is the main camera
 // projection, which the game copies into vertex shader constants c0 to c3.
-// Found with a write watch on that matrix .
+// Found with a write watch on that matrix.
 //
 // The projection uses reversed depth with near 15 and far 500000, so
 // m22 = f / (f - n) = 1.0000300009, stored as the float 1.0000300407
@@ -21,7 +21,9 @@
 #include <cstdint>
 #include <cstring>
 
-#include <rex/hook.h>
+#include <rex/memory/mapped_ptr.h>
+#include <rex/ppc/hook.h>
+#include <rex/ppc/recompiled_code.h>
 
 namespace bk {
 namespace {
@@ -30,12 +32,12 @@ constexpr uint32_t kProjectionMatrix = 0x82643B90;
 constexpr uint32_t kOne = 0x3F800000;
 
 uint32_t Load32(const uint8_t* base, uint32_t addr) {
-  const uint8_t* p = base + addr;
+  const uint8_t* p = rex::memory::GuestPtr(const_cast<uint8_t*>(base), addr);
   return uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3];
 }
 
 void Store32(uint8_t* base, uint32_t addr, uint32_t value) {
-  uint8_t* p = base + addr;
+  uint8_t* p = rex::memory::GuestPtr(base, addr);
   p[0] = uint8_t(value >> 24);
   p[1] = uint8_t(value >> 16);
   p[2] = uint8_t(value >> 8);

@@ -1,45 +1,27 @@
-# sneak_king - ReXGlue Recompiled Project
-#
-# SDK boilerplate lives in generated/rexglue.cmake.
+# Sneak King: the disc's game, recompiled by the ReXGlue SDK v0.12. The collection launcher (../../src) installs the
+# player's disc and starts this program.
 
 cmake_minimum_required(VERSION 3.25)
-project(sneak_king LANGUAGES CXX)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../VERSION" BK_VERSION)
+string(STRIP "${BK_VERSION}" BK_VERSION)
+project(sneak_king VERSION ${BK_VERSION} LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-include(generated/rexglue.cmake)
+find_package(rexglue 0.12.0 REQUIRED CONFIG)
+rexglue_project(sneak_king OUTPUT_DIR generated/default)
 
-# Code the three games share (games/shared/src): achievement notifications, the way back to the launcher, the
-# render quality modes, the game window, the FPE guard, the achievement list export.
-
-# Sources
-set(SNEAKKING_SOURCES
-    src/main.cpp
-    ../shared/src/fpe_guard.cpp
-    src/port_defaults.cpp
-    ../shared/src/achievements_export.cpp
-    src/input_options.cpp
-    src/mouse_look.cpp
-    src/frame_stats.cpp
-    ../shared/src/achievement_toast.cpp
-    ../shared/src/return_to_launcher.cpp
-    ../shared/src/render_quality.cpp
-    ../shared/src/game_window.cpp
+include(../shared/shared.cmake)
+bk_game(sneak_king
+  TAG "SK"
+  TITLE "Sneak King"
+  TITLE_ID "4D538802"
+  SOURCES
+    src/game.cpp
+    src/hooks_input.cpp
+    src/hooks_frame.cpp
     src/projection_fix.cpp
+    src/mouse_look.cpp
+    src/warmup.cpp
 )
-
-if(WIN32)
-    add_executable(sneak_king WIN32 ${SNEAKKING_SOURCES})
-else()
-    add_executable(sneak_king ${SNEAKKING_SOURCES})
-endif()
-
-rexglue_setup_target(sneak_king GPU_PLUGINS xenos)
-
-if(WIN32)
-    # UTF-8 as the program's code page, and a linker map for decoding crash reports.
-    target_link_options(sneak_king PRIVATE "LINKER:/MANIFEST:EMBED" "LINKER:/MANIFESTUAC:NO"
-                        "LINKER:/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/src/sneak_king.manifest"
-                        "LINKER:/MAP")
-endif()

@@ -1,11 +1,12 @@
 // The game's window:
 //  * started by the collection launcher, it comes to the front over anything open (the launcher allows it with
-//    AllowSetForegroundWindow before it steps aside);
-//  * the mouse cursor hides while the controller is used and comes back when the mouse moves.
-// The window is SDL's; its window procedure is wrapped to answer WM_SETCURSOR while the cursor is hidden.
-// Driven from the XInputGetState hook in input_options.cpp, which the game polls many times a second.
-// BK_TEST_BACKGROUND=1 (test runs) leaves the window where it opens. On Linux this does nothing: gamescope and the
-// desktop bring a new window forward themselves.
+//    AllowSetForegroundWindow before it steps aside), as in v1.0.8;
+//  * on Windows the mouse cursor hides while the controller is used and comes back when the mouse moves (v1.0.8's,
+//    unchanged): the window is SDL's, and its window procedure is wrapped to answer WM_SETCURSOR while the cursor is
+//    hidden. On Linux gamescope and the desktop look after the cursor.
+// BK_TEST_BACKGROUND=1 (test runs) leaves the window where it opens, so a test never takes the screen.
+
+#include "game_window.h"
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -19,15 +20,53 @@
 #endif
 
 #include <atomic>
-#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 
-#include <rex/cvar.h>
+#include <rex/logging/logger.h>
+#include <rex/ui/ui_system.h>
 
-REXCVAR_DECLARE(bool, bk_from_launcher);  // return_to_launcher.cpp
+#include "settings.h"
+#include "shader_prepare.h"
 
 namespace bk {
+
+bool TestInBackground() {
+  const char* v = std::getenv("BK_TEST_BACKGROUND");
+  return v && *v && *v != '0';
+}
+
+#if defined(_WIN32)
+namespace {
+HHOOK g_behind_hook = nullptr;
+
+LRESULT CALLBACK KeepBehind(int code, WPARAM wp, LPARAM lp) {
+  if (code == HCBT_CREATEWND) {
+    auto* create = reinterpret_cast<CBT_CREATEWNDW*>(lp);
+    if (!(create->lpcs->style & WS_CHILD)) create->hwndInsertAfter = HWND_BOTTOM;
+  } else if (code == HCBT_ACTIVATE) {
+    return 1;  // never activated: the keyboard stays where it is
+  }
+  return CallNextHookEx(g_behind_hook, code, wp, lp);
+}
+}  // namespace
+#endif
+
+void KeepTestWindowsBehind() {
+#if defined(_WIN32)
+  if (!TestInBackground() || g_behind_hook) return;
+  g_behind_hook = SetWindowsHookExW(WH_CBT, KeepBehind, nullptr, GetCurrentThreadId());
+#endif
+}
+
+void BringWindowForward(rex::ui::IUISystem& ui) {
+  if (!Settings().from_launcher.Get() || PreparingShaders() || TestInBackground() || ui.IsHeadless()) return;
+  ui.PostTask([&ui] {
+    ui.RaiseWindow();
+    REXLOG_INFO(BK_TAG ": game window brought to the front");
+  });
+}
+
 #if defined(_WIN32)
 namespace {
 
@@ -64,18 +103,12 @@ void Attach() {
   if (!hwnd) return;
   g_old_proc = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(hwnd, GWLP_WNDPROC, LONG_PTR(&WindowProc)));
   g_window = hwnd;
-  static const bool test_background = std::getenv("BK_TEST_BACKGROUND") != nullptr;
-  if (REXCVAR_GET(bk_from_launcher) && !test_background) {
-    ShowWindow(hwnd, SW_SHOW);
-    SetForegroundWindow(hwnd);
-    BringWindowToTop(hwnd);
-  }
 }
 
 }  // namespace
 
-// `pad_used`: a connected controller's buttons or sticks changed since the last poll.
 void GameWindowTick(bool pad_used) {
+  if (PreparingShaders()) return;  // the warm-up's window is never shown
   static uint32_t polls = 0;
   if (!g_window) {
     if (++polls % 16 == 0) Attach();  // the window appears a little after the game starts polling
@@ -93,7 +126,6 @@ void GameWindowTick(bool pad_used) {
 void GameWindowTick(bool) {}
 #endif
 
-// What the input hook passes: the state it saw last for slot `user`, and whether it changed.
 bool PadChanged(uint32_t user, const uint8_t* state16) {
   static uint8_t last[4][12];
   static bool have[4];
