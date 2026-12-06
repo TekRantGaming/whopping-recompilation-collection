@@ -33,13 +33,13 @@ Version 2.0 scans clean. Some antivirus programs that are not up to date may sti
 If you use Kaspersky and cannot update it, Kaspersky's free online check (OpenTIP) shows the file is safe.
 
 Clean scans for this release:
-- whopping_launcher.exe: [VirusTotal](https://www.virustotal.com/gui/file/LAUNCHER_SHA256?nocache=1), [Kaspersky OpenTIP](https://opentip.kaspersky.com/LAUNCHER_SHA256_UPPER/?tab=upload)
-- WhoppingCollection-v2.0.0-windows-x64.zip: [VirusTotal](https://www.virustotal.com/gui/file/ZIP_SHA256?nocache=1)
+- whopping_launcher.exe: [VirusTotal](https://www.virustotal.com/gui/file/c688c6c3ba531af7f9e3c32919e56efbfd324f7b35ae5bb58a382d6514486561?nocache=1), [Kaspersky OpenTIP](https://opentip.kaspersky.com/C688C6C3BA531AF7F9E3C32919E56EFBFD324F7B35AE5BB58A382D6514486561/?tab=upload)
+- WhoppingCollection-v2.0.0-windows-x64.zip: [VirusTotal](https://www.virustotal.com/gui/file/90f12dd2013725c660ee8b7093935676c21c64d4d89c4f314b23e65b277b84bb?nocache=1)
 
 ### SHA-256
-- `WhoppingCollection-v2.0.0-windows-x64.zip`: `ZIP_SHA256`
-- `WhoppingCollection-v2.0.0-linux-x86_64.AppImage`: `APPIMAGE_SHA256`
-- `WhoppingCollection-v2.0.0-linux-x86_64.tar.xz`: `TARXZ_SHA256`
+- `WhoppingCollection-v2.0.0-windows-x64.zip`: `90f12dd2013725c660ee8b7093935676c21c64d4d89c4f314b23e65b277b84bb`
+- `WhoppingCollection-v2.0.0-linux-x86_64.AppImage`: `7fd1cc6a4b67941ff096214e99863256d05cf386f0194fa24e95215634e92521`
+- `WhoppingCollection-v2.0.0-linux-x86_64.tar.xz`: `4c24b310d0fdbfd3cbe3f3400da9d31b14ad5528aa00dc77b976d79ec0a21bfa`
 
 The same hashes are in `SHA256SUMS.txt` in the release.
 
