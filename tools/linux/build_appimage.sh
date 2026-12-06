@@ -1,62 +1,105 @@
 #!/usr/bin/env bash
-# Builds the collection's Linux AppImage in WSL (Ubuntu-24.04) from the launcher and the three games built by
-# build_launcher.sh and build_games.sh: one AppImage, the launcher starts each game from beside itself.
-# Made after King Kong Recompiled's tools/build_appimage.sh (its notes: run from a copy, see AppRun).
+# Packs the Linux release from the builds tools/linux/build_linux.sh made: one folder, shipped two ways.
 #
-#   wsl -d Ubuntu-24.04 -u root -- bash /mnt/d/BK-whopping-launcher/tools/linux/build_appimage.sh <version>
+#   wsl -d Ubuntu-24.04 -- bash ".../repo/tools/linux/build_appimage.sh" <version> [appimagetool] [release folder]
 #
-# Output: <repo>/dist/linux/WhoppingCollection-v<version>-linux-x86_64.AppImage
+# Output in <repo>/dist/linux (and copied into the release folder's v<version> and v<version>/packages when given,
+# with both SHA256SUMS.txt files written again):
+#   WhoppingCollection-v<version>-linux-x86_64.AppImage   the launcher and the three games in one file (the TRG updater
+#                                                           replaces it whole; RecompLauncher unpacks it and starts AppRun)
+#   WhoppingCollection-v<version>-linux-x86_64.tar.xz     the same folder as a tarball (RecompLauncher's standard)
+#
+# Portable: everything the launcher and the games write goes in a whopping_collection folder beside the AppImage
+# (or inside the unpacked folder), or in RECOMPLAUNCHER_DATA under RecompLauncher. Nothing goes in ~/.local,
+# ~/.config or ~/.cache.
 set -euo pipefail
 VERSION="${1:?version}"
-WORK=${WHOPPING_LINUX:-/root/whopping-linux}
-SRC="$WORK/src"
-SDK="$WORK/sdk"
-OUTDIR=/mnt/d/BK-whopping-launcher/dist/linux
-APPDIR="$WORK/AppDir"
-TOOL="${WHOPPING_APPIMAGETOOL:-/root/kk-linux-beta/work/appimagetool-x86_64.AppImage}"
+TOOL="${2:-${APPIMAGETOOL:-}}"
+RELEASES="${3:-}"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+LAUNCHER="$ROOT/build-linux"
+SDK="$ROOT/tools/rexglue/linux-amd64/lib"
+OUTDIR="$ROOT/dist/linux"
+WORK="$ROOT/dist/linux-work"
+APPDIR="$WORK/WhoppingCollection"
+BIN="$APPDIR/usr/bin"
+NAME="WhoppingCollection-v$VERSION-linux-x86_64"
+DATA_FOLDER=whopping_collection
 
 echo "== AppDir"
-rm -rf "$APPDIR"
-mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib"
-cp "$SRC/build-linux/whopping_launcher" "$APPDIR/usr/bin/"
-cp "$SRC/games/sneak_king/out/build/bk-linux-release/sneak_king" "$APPDIR/usr/bin/"
-cp "$SRC/games/big_bumpin/out/build/bb-linux-release/big_bumpin" "$APPDIR/usr/bin/"
-cp "$SRC/games/pocketbike_racer/out/build/pr-linux-release/pocketbike_racer" "$APPDIR/usr/bin/"
-# The runtime and the GPU plugin the games load beside themselves.
-for lib in librexruntime.so librexgpu-xenos.so libTracyClient.so; do
-  [ ! -e "$SDK/lib/$lib" ] || cp -a "$SDK/lib/$lib" "$APPDIR/usr/bin/"
+rm -rf "$WORK"
+mkdir -p "$BIN" "$APPDIR/usr/lib" "$OUTDIR"
+cp "$LAUNCHER/whopping_launcher" "$BIN/"
+cp "$ROOT/games/sneak_king/out/build/bk-linux-release/sneak_king" "$BIN/"
+cp "$ROOT/games/big_bumpin/out/build/bb-linux-release/big_bumpin" "$BIN/"
+cp "$ROOT/games/pocketbike_racer/out/build/pr-linux-release/pocketbike_racer" "$BIN/"
+# The launcher's art, beside it as on Windows (Home's logo, Add to Steam's pictures).
+mkdir -p "$BIN/art"
+cp "$ROOT/tools/logo/whopping_logo.png" "$BIN/art/logo.png"
+cp -r "$ROOT/docs/steam" "$BIN/steam-art"
+# The SDK's libraries the games load beside themselves (rpath $ORIGIN), and theirs: the release ones only. Paths may
+# have spaces, so ldd's output is read line by line.
+sdk_deps() {
+  LD_LIBRARY_PATH="$SDK" ldd "$1" | sed -n 's/^[[:space:]]*[^ ]* => \(.*\) (0x[0-9a-f]*)$/\1/p' | while IFS= read -r dep; do
+    case "$dep" in "$SDK"/*) printf '%s\n' "$dep" ;; esac
+  done
+}
+copy_deps() {
+  sdk_deps "$1" | while IFS= read -r dep; do
+    target="$BIN/$(basename "$dep")"
+    [ -e "$target" ] && continue
+    cp -L "$dep" "$target"
+    copy_deps "$target"
+  done
+}
+# The SDK's modules are loaded at run time from beside the program, not linked: every release module.
+for m in app apu apu-sdl3 base filesystem gpu gpu-xenos-null gpu-xenos-vulkan hid hid-sdl3 kernel ppc ui ui-sdl3 xam xbdm; do
+  cp -L "$SDK/librex$m.so" "$BIN/"
 done
-strip --strip-unneeded "$APPDIR/usr/bin/"* 2>/dev/null || true
-# The SDK needs a GCC 13 C++ runtime (GLIBCXX_3.4.32); bundled for older distributions (AppRun decides).
-for lib in libstdc++.so.6 libgcc_s.so.1; do
-  cp -L "/usr/lib/x86_64-linux-gnu/$lib" "$APPDIR/usr/lib/"
-done
+cp -L "$SDK/libSDL3.so.0" "$BIN/"
+copy_deps "$BIN/sneak_king"
+copy_deps "$BIN/big_bumpin"
+copy_deps "$BIN/pocketbike_racer"
+for f in "$BIN/"lib*.so*; do copy_deps "$f"; done
+strip --strip-unneeded "$BIN/whopping_launcher" "$BIN/sneak_king" "$BIN/big_bumpin" "$BIN/pocketbike_racer" "$BIN/"*.so* 2>/dev/null || true
+chmod 755 "$BIN/whopping_launcher" "$BIN/sneak_king" "$BIN/big_bumpin" "$BIN/pocketbike_racer" "$BIN/"*.so*
+# The SDK needs a recent C++ runtime (GLIBCXX_3.4.32); bundled for older systems, used only there (AppRun).
+for lib in libstdc++.so.6 libgcc_s.so.1; do cp -L "/usr/lib/x86_64-linux-gnu/$lib" "$APPDIR/usr/lib/"; done
 # The launcher's font (Noto Sans, OFL), which it looks for in usr/share/fonts.
+FONTS="$ROOT/third_party/trg-launcher/launcher2/linux/fonts"
 mkdir -p "$APPDIR/usr/share/fonts" "$APPDIR/usr/share/licenses/noto-sans"
-cp "$SRC/tools/linux/fonts/"NotoSans-*.ttf "$APPDIR/usr/share/fonts/"
-cp "$SRC/tools/linux/fonts/OFL.txt" "$APPDIR/usr/share/licenses/noto-sans/"
-cp /mnt/d/BK-whopping-launcher/docs/steam/icon.png "$APPDIR/whopping_collection.png"
-cat > "$APPDIR/whopping_collection.desktop" <<'EOF'
+cp "$FONTS/"NotoSans-*.ttf "$APPDIR/usr/share/fonts/"
+cp "$FONTS/OFL.txt" "$APPDIR/usr/share/licenses/noto-sans/"
+# The notices of what the launcher and the games are built from.
+cp -r "$ROOT/tools/rexglue/linux-amd64/licenses" "$APPDIR/usr/share/licenses/rexglue"
+mkdir -p "$APPDIR/usr/share/licenses/trg-launcher"
+cp "$ROOT/third_party/trg-launcher/LICENSE" "$APPDIR/usr/share/licenses/trg-launcher/"
+for d in imgui_src sdl2_src stb; do
+  f=$(ls "$LAUNCHER/_deps/trg_${d}-src/"LICENSE* 2>/dev/null | head -1)
+  [ -n "$f" ] && cp "$f" "$APPDIR/usr/share/licenses/trg-launcher/${d%_src}-$(basename "$f")"
+done
+cp "$ROOT/recomplauncher.json" "$APPDIR/recomplauncher.json"
+cp "$ROOT/docs/steam/icon.png" "$APPDIR/whopping_launcher.png"
+cat > "$APPDIR/whopping_launcher.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=The Whopping Recompilation Collection
-Comment=Sneak King, Big Bumpin' and PocketBike Racer, native PC ports of the Xbox 360 games
+Comment=Native PC ports of the three Burger King Xbox 360 games
 Exec=whopping_launcher
-Icon=whopping_collection
+Icon=whopping_launcher
 Categories=Game;
 Terminal=false
 EOF
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"
-# Run from a copy outside the AppImage's mount (as King Kong Recompiled does). The mount is served by a helper
-# process that ends as soon as it gets a signal; Steam signals every process of a game at once when it stops it,
-# so a game still quitting could lose its own code and crash. The copy is made once per AppImage file (its size
-# and time: an update gets a new one) under ~/.cache/whopping_collection/appimage; older copies are removed.
-# WHOPPING_APPIMAGE_COPY=0 runs from the mount.
-if [ -n "$APPIMAGE" ] && [ "${WHOPPING_APPIMAGE_COPY:-1}" != 0 ]; then
+# Run from a copy beside the AppImage, not from its mount: the mount's helper ends as soon as it gets a signal, and
+# Steam signals every process of a game at once when it stops it, so a game still quitting could lose its own code.
+# The copy is made once per AppImage file (size and time: an update gets a new one) in the portable folder beside
+# it, whopping_collection/appimage; older copies are removed. BK_APPIMAGE_COPY=0 runs from the mount.
+if [ -n "$APPIMAGE" ] && [ "${BK_APPIMAGE_COPY:-1}" != 0 ] && [ -z "$RECOMPLAUNCHER" ]; then
   ID="$(stat -c '%s-%Y' "$APPIMAGE" 2>/dev/null)"
-  BASE="${XDG_CACHE_HOME:-$HOME/.cache}/whopping_collection/appimage"
+  BASE="$(dirname "$APPIMAGE")/whopping_collection/appimage"
   if [ -n "$ID" ] && [ ! -f "$BASE/$ID/.complete" ]; then
     for old in "$BASE"/*; do [ "$old" = "$BASE/$ID" ] || rm -rf "$old"; done
     PART="$BASE/.part-$$"
@@ -69,9 +112,17 @@ if [ -n "$APPIMAGE" ] && [ "${WHOPPING_APPIMAGE_COPY:-1}" != 0 ]; then
   fi
   if [ -n "$ID" ] && [ -f "$BASE/$ID/.complete" ]; then HERE="$BASE/$ID"; fi
 fi
+# Unpacked (the tarball, or RecompLauncher's install), the folder itself is the AppDir: the portable data goes in it.
+[ -n "$APPDIR" ] || export APPDIR="$HERE"
+# The graphics driver's own shader cache (Mesa, NVIDIA) goes in the portable folder too, not ~/.cache.
+if [ -n "$RECOMPLAUNCHER_DATA" ]; then DATA="$RECOMPLAUNCHER_DATA"
+elif [ -n "$APPIMAGE" ]; then DATA="$(dirname "$APPIMAGE")/whopping_collection"
+else DATA="$APPDIR/whopping_collection"; fi
+[ -n "$MESA_SHADER_CACHE_DIR" ] || export MESA_SHADER_CACHE_DIR="$DATA/cache/driver"
+[ -n "$__GL_SHADER_DISK_CACHE_PATH" ] || export __GL_SHADER_DISK_CACHE_PATH="$DATA/cache/driver"
 LIBS="$HERE/usr/bin"
-# The bundled C++ runtime only when the system's is older than the one the games need; a newer system copy is
-# kept for the graphics drivers.
+# The bundled C++ runtime only when the system's is older than the one the games need; a newer system copy is kept
+# for the graphics drivers.
 SYS_CXX="$(ldconfig -p 2>/dev/null | awk '/libstdc\+\+\.so\.6 .*x86-64/ {print $NF; exit}')"
 if [ -z "$SYS_CXX" ] || ! grep -q GLIBCXX_3.4.32 "$SYS_CXX" 2>/dev/null; then LIBS="$LIBS:$HERE/usr/lib"; fi
 export LD_LIBRARY_PATH="$LIBS${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
@@ -80,25 +131,49 @@ EOF
 chmod +x "$APPDIR/AppRun"
 
 echo "== Game data check"
-# Nothing from the games may ship: the player's own disc provides it.
-if find "$APPDIR" \( -iname '*.xex' -o -iname 'image.bin' -o -iname '*.iso' -o -iname '*.xmv' -o -iname '*.wmv' \) | grep .; then
-  echo "error: files from the game are in the AppDir (above)" >&2
+# Nothing from the games may ship: the player's own discs provide it.
+if find "$APPDIR" \( -iname '*.xex' -o -iname '*.iso' -o -iname '*.pak' -o -iname '*.bik' -o -iname 'image.bin' \) | grep .; then
+  echo "error: files from the games are in the AppDir (above)" >&2
   exit 1
 fi
-
-echo "== Missing libraries check"
-for f in whopping_launcher sneak_king big_bumpin pocketbike_racer librexruntime.so librexgpu-xenos.so; do
-  [ -f "$APPDIR/usr/bin/$f" ] || { echo "error: missing $f" >&2; exit 1; }
-  if LD_LIBRARY_PATH="$APPDIR/usr/bin:$APPDIR/usr/lib" ldd "$APPDIR/usr/bin/$f" | grep 'not found'; then
-    echo "error: $f needs a library that is not there" >&2
+for g in sneak_king big_bumpin pocketbike_racer; do
+  if grep -qa 'BK_DEV_PAD\|BK_DUMP_SETTINGS' "$BIN/$g"; then
+    echo "error: $g has the test aids: build the release preset" >&2
     exit 1
   fi
 done
 
-echo "== AppImage"
-mkdir -p "$OUTDIR"
-OUT="$OUTDIR/WhoppingCollection-v$VERSION-linux-x86_64.AppImage"
-rm -f "$OUT"
-ARCH=x86_64 "$TOOL" --appimage-extract-and-run "$APPDIR" "$OUT" > "$WORK/appimagetool.log" 2>&1 || { tail -20 "$WORK/appimagetool.log"; exit 1; }
-ls -la "$OUT"
-sha256sum "$OUT"
+echo "== Missing libraries check"
+for f in "$BIN/whopping_launcher" "$BIN/sneak_king" "$BIN/big_bumpin" "$BIN/pocketbike_racer" "$BIN/"*.so*; do
+  if LD_LIBRARY_PATH="$BIN:$APPDIR/usr/lib" ldd "$f" | grep 'not found'; then
+    echo "error: $f needs a library that is not there" >&2
+    exit 1
+  fi
+done
+GLIBC="$(find "$BIN" -maxdepth 1 -type f -exec objdump -T {} + 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
+echo "glibc needed: $GLIBC"
+case "$GLIBC" in GLIBC_2.39|GLIBC_2.4[0-9]) echo "error: newer than glibc 2.38 (recomplauncher.json says 2.38)" >&2; exit 1 ;; esac
+
+echo "== Tarball"
+rm -f "$OUTDIR/$NAME.tar.xz"
+tar -C "$WORK" -cJf "$OUTDIR/$NAME.tar.xz" WhoppingCollection
+ls -la "$OUTDIR/$NAME.tar.xz"
+
+if [ -n "$TOOL" ]; then
+  echo "== AppImage"
+  rm -f "$OUTDIR/$NAME.AppImage"
+  ARCH=x86_64 "$TOOL" --appimage-extract-and-run "$APPDIR" "$OUTDIR/$NAME.AppImage" > "$WORK/appimagetool.log" 2>&1 ||
+    { tail -20 "$WORK/appimagetool.log"; exit 1; }
+  ls -la "$OUTDIR/$NAME.AppImage"
+fi
+(cd "$OUTDIR" && sha256sum "$NAME".*)
+
+# Into both releases, and both SHA256SUMS.txt again: two spaces, Windows line ends (as tools/make_release.ps1).
+if [ -n "$RELEASES" ]; then
+  for dir in "$RELEASES/v$VERSION" "$RELEASES/v$VERSION/packages"; do
+    cp "$OUTDIR/$NAME".* "$dir/"
+    (cd "$dir" && for f in $(ls | grep -E '\.(zip|AppImage|xz)$' | sort); do
+       printf '%s  %s\r\n' "$(sha256sum "$f" | cut -d' ' -f1)" "$f"; done > SHA256SUMS.txt)
+  done
+  echo "SHA256SUMS.txt written in $RELEASES/v$VERSION and its packages"
+fi
