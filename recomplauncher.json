@@ -1,0 +1,378 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "The Whopping Recompilation Collection",
+  "repo": "TekRantGaming/whopping-recompilation-collection",
+  "inputs": [
+    {
+      "id": "disc1",
+      "label": "Your Sneak King disc image.",
+      "role": "disc",
+      "help": "A copy of your Xbox 360 disc (.iso).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        }
+      ],
+      "check": {
+        "ids": [
+          "4D538802"
+        ]
+      }
+    },
+    {
+      "id": "disc2",
+      "label": "Your Big Bumpin' disc image.",
+      "role": "disc",
+      "help": "A copy of your Xbox 360 disc (.iso).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        }
+      ],
+      "check": {
+        "ids": [
+          "4D538801"
+        ]
+      }
+    },
+    {
+      "id": "disc3",
+      "label": "Your PocketBike Racer disc image.",
+      "role": "disc",
+      "help": "A copy of your Xbox 360 disc (.iso).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        }
+      ],
+      "check": {
+        "ids": [
+          "4D538803"
+        ]
+      }
+    }
+  ],
+  "prepare": {
+    "program": [
+      "whopping_launcher.exe",
+      "WhoppingCollection-x86_64.AppImage"
+    ],
+    "args": [
+      "--prepare",
+      "--game.sneak_king={input:disc1}",
+      "--game.big_bumpin={input:disc2}",
+      "--game.pocketbike_racer={input:disc3}"
+    ],
+    "label": "Your games, then the shaders for your graphics card",
+    "done": [
+      "{data}/whopping.prepared"
+    ],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": [
+      "whopping_launcher.exe",
+      "WhoppingCollection-x86_64.AppImage"
+    ],
+    "args": [
+      "--play"
+    ]
+  },
+  "games": [
+    {
+      "id": "sneak_king",
+      "name": "Sneak King",
+      "args": [
+        "--game-id=sneak_king"
+      ],
+      "title_id": "4D538802",
+      "inputs": [
+        "disc1"
+      ],
+      "saves": [
+        "{data}/games/sneak_king/user"
+      ]
+    },
+    {
+      "id": "big_bumpin",
+      "name": "Big Bumpin'",
+      "args": [
+        "--game-id=big_bumpin"
+      ],
+      "title_id": "4D538801",
+      "inputs": [
+        "disc2"
+      ],
+      "saves": [
+        "{data}/games/big_bumpin/user"
+      ]
+    },
+    {
+      "id": "pocketbike_racer",
+      "name": "PocketBike Racer",
+      "args": [
+        "--game-id=pocketbike_racer"
+      ],
+      "title_id": "4D538803",
+      "inputs": [
+        "disc3"
+      ],
+      "saves": [
+        "{data}/games/pocketbike_racer/user"
+      ]
+    }
+  ],
+  "saves": [
+    "{data}/games/sneak_king/user",
+    "{data}/games/sneak_king/sneak_king.toml",
+    "{data}/games/big_bumpin/user",
+    "{data}/games/big_bumpin/big_bumpin.toml",
+    "{data}/games/pocketbike_racer/user",
+    "{data}/games/pocketbike_racer/pocketbike_racer.toml"
+  ],
+  "settings": [
+    {
+      "id": "window",
+      "label": "Window",
+      "in": "args",
+      "help": "Fullscreen fills your screen. Windowed opens the game in a window.",
+      "choices": [
+        {
+          "label": "Fullscreen",
+          "args": [
+            "--ui.fullscreen=true"
+          ]
+        },
+        {
+          "label": "Windowed",
+          "args": [
+            "--ui.fullscreen=false"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "in": "args",
+      "help": "What the games draw at. 720p is the console's own; 1440p is sharp on a 1080p screen; 4K needs a fast graphics card.",
+      "choices": [
+        {
+          "label": "720p",
+          "args": [
+            "--resolution_scale=1"
+          ]
+        },
+        {
+          "label": "1440p",
+          "args": [
+            "--resolution_scale=2"
+          ]
+        },
+        {
+          "label": "4K",
+          "args": [
+            "--resolution_scale=3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frame_rate",
+      "label": "Frame rate",
+      "in": "args",
+      "help": "30 is how the games ran on the Xbox 360. Higher is smoother and the games still run at the right speed.",
+      "choices": [
+        {
+          "label": "30",
+          "args": [
+            "--bk_frame_rate=30"
+          ]
+        },
+        {
+          "label": "60",
+          "args": [
+            "--bk_frame_rate=60"
+          ]
+        },
+        {
+          "label": "120",
+          "args": [
+            "--bk_frame_rate=120"
+          ]
+        },
+        {
+          "label": "144",
+          "args": [
+            "--bk_frame_rate=144"
+          ]
+        },
+        {
+          "label": "165",
+          "args": [
+            "--bk_frame_rate=165"
+          ]
+        },
+        {
+          "label": "240",
+          "args": [
+            "--bk_frame_rate=240"
+          ]
+        },
+        {
+          "label": "No limit",
+          "args": [
+            "--bk_frame_rate=0"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "in": "args",
+      "help": "Waits for your screen's refresh, so the picture never tears.",
+      "choices": [
+        {
+          "label": "On",
+          "args": [
+            "--gpu.d3d12.allow_tearing=false",
+            "--gpu.vulkan.allow_present_mode_immediate=false"
+          ]
+        },
+        {
+          "label": "Off",
+          "args": [
+            "--gpu.d3d12.allow_tearing=true",
+            "--gpu.vulkan.allow_present_mode_immediate=true"
+          ]
+        }
+      ]
+    }
+  ],
+  "folders": {
+    "sneak_king_saves": [
+      {
+        "path": "{data}/games/sneak_king/user"
+      }
+    ],
+    "sneak_king_logs": [
+      {
+        "path": "{data}/games/sneak_king/logs"
+      }
+    ],
+    "sneak_king_cache": [
+      {
+        "path": "{data}/games/sneak_king/cache"
+      }
+    ],
+    "big_bumpin_saves": [
+      {
+        "path": "{data}/games/big_bumpin/user"
+      }
+    ],
+    "big_bumpin_logs": [
+      {
+        "path": "{data}/games/big_bumpin/logs"
+      }
+    ],
+    "big_bumpin_cache": [
+      {
+        "path": "{data}/games/big_bumpin/cache"
+      }
+    ],
+    "pocketbike_racer_saves": [
+      {
+        "path": "{data}/games/pocketbike_racer/user"
+      }
+    ],
+    "pocketbike_racer_logs": [
+      {
+        "path": "{data}/games/pocketbike_racer/logs"
+      }
+    ],
+    "pocketbike_racer_cache": [
+      {
+        "path": "{data}/games/pocketbike_racer/cache"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "sneak_king_saves",
+      "label": "Sneak King saves",
+      "help": "Sneak King's saves and achievements.",
+      "open": "sneak_king_saves"
+    },
+    {
+      "id": "big_bumpin_saves",
+      "label": "Big Bumpin' saves",
+      "help": "Big Bumpin''s saves and achievements.",
+      "open": "big_bumpin_saves"
+    },
+    {
+      "id": "pocketbike_racer_saves",
+      "label": "PocketBike Racer saves",
+      "help": "PocketBike Racer's saves and achievements.",
+      "open": "pocketbike_racer_saves"
+    },
+    {
+      "id": "sneak_king_logs",
+      "label": "Sneak King logs",
+      "help": "Sneak King's logs, for bug reports.",
+      "open": "sneak_king_logs"
+    },
+    {
+      "id": "big_bumpin_logs",
+      "label": "Big Bumpin' logs",
+      "help": "Big Bumpin''s logs, for bug reports.",
+      "open": "big_bumpin_logs"
+    },
+    {
+      "id": "pocketbike_racer_logs",
+      "label": "PocketBike Racer logs",
+      "help": "PocketBike Racer's logs, for bug reports.",
+      "open": "pocketbike_racer_logs"
+    },
+    {
+      "id": "sneak_king_shaders",
+      "label": "Sneak King shader cache",
+      "help": "Shaders Sneak King has built. Clearing only helps if graphics look wrong after an update.",
+      "clear": "sneak_king_cache/shaders"
+    },
+    {
+      "id": "big_bumpin_shaders",
+      "label": "Big Bumpin' shader cache",
+      "help": "Shaders Big Bumpin' has built. Clearing only helps if graphics look wrong after an update.",
+      "clear": "big_bumpin_cache/shaders"
+    },
+    {
+      "id": "pocketbike_racer_shaders",
+      "label": "PocketBike Racer shader cache",
+      "help": "Shaders PocketBike Racer has built. Clearing only helps if graphics look wrong after an update.",
+      "clear": "pocketbike_racer_cache/shaders"
+    }
+  ],
+  "exit_codes": {
+    "4": "The game's files are missing. Set it up again on the game's page.",
+    "5": "The game could not be started. Install it again from the game's page."
+  },
+  "system": {
+    "windows": {
+      "version": "10"
+    },
+    "linux": {
+      "glibc": "2.38"
+    }
+  }
+}
