@@ -18,5 +18,6 @@ void ApplyGameDefaults(rex::SettingsRegistry& registry);  // game.cpp
 void OnInit(rex::ui::IUISystem& ui, rex::SettingsRegistry& registry);  // game.cpp
 
 void InstallMouseLook(rex::ui::IUISystem& ui, rex::SettingsRegistry& registry);  // mouse_look.cpp
+void InstallFreeCamera(rex::ui::IUISystem& ui, rex::SettingsRegistry& registry);  // free_camera.cpp
 
 }  // namespace game

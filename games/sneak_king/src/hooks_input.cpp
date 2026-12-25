@@ -8,6 +8,7 @@
 #include <rex/ppc/hook.h>
 #include <rex/ppc/recompiled_code.h>
 
+#include "free_camera.h"
 #include "pad.h"
 
 REX_EXTERN(__imp__sub_820D31F8);
@@ -24,6 +25,7 @@ REX_HOOK_RAW(sub_820D3200) {
     __imp__sub_820D3200(ctx, base);
   }
   bk::AfterGetState(ctx, base, user, state);
+  game::FreeCameraPad(base, user, state, ctx.r3.u32 == 0);
 }
 
 REX_EXTERN(__imp__sub_820D3210);

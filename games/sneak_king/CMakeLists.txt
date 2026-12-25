@@ -23,5 +23,6 @@ bk_game(sneak_king
     src/hooks_frame.cpp
     src/projection_fix.cpp
     src/mouse_look.cpp
+    src/free_camera.cpp
     src/warmup.cpp
 )

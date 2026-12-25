@@ -12,6 +12,9 @@ void ApplyGameDefaults(rex::SettingsRegistry& registry) {
   bk::SetDefault(registry, rex::SettingLayer::kLock, "hid.mnk_sensitivity", "0.01");
 }
 
-void OnInit(rex::ui::IUISystem& ui, rex::SettingsRegistry& registry) { InstallMouseLook(ui, registry); }
+void OnInit(rex::ui::IUISystem& ui, rex::SettingsRegistry& registry) {
+  InstallMouseLook(ui, registry);
+  InstallFreeCamera(ui, registry);
+}
 
 }  // namespace game
